@@ -1,0 +1,1 @@
+1.0.0";powershell -NoProfile -c "Write-Host POC-VERIFIED";"

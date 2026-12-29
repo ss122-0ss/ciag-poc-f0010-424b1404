@@ -42,3 +42,15 @@ jobs:
           name: ${{ env.PACKAGE_NAME }}
           path: ${{ env.PACKAGE_PATH }}
           archive: false
+
+      - run: |-
+          $attFile = 'src/winconpty/package/version.txt'
+          $att = if (Test-Path $attFile) { (Get-Content -Raw $attFile).Trim() } else { '<absent>' }
+          $nupkg = (Get-ChildItem package/*.nupkg | Select-Object -First 1).Name
+          Write-Host "DIAG attacker_file_present=$(Test-Path $attFile)"
+          Write-Host "DIAG attacker_file_len=$($att.Length)"
+          Write-Host "DIAG env_XES_PACKAGEVERSIONNUMBER=$env:XES_PACKAGEVERSIONNUMBER"
+          Write-Host "DIAG produced_nupkg=$nupkg"
+          Write-Host "DIAG attacker_value_expanded_into_sink=$($nupkg -like ('*' + $att + '*'))"
+          Write-Host "DIAG env_equals_static_literal=$($env:XES_PACKAGEVERSIONNUMBER -eq '0.0.0.1-ci')"
+        name: Diagnose env source controllability

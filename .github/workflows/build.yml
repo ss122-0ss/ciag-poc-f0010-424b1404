@@ -1,0 +1,44 @@
+name: Build
+on:
+  pull_request:
+    branches: [ '**' ]
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: read
+  checks: write
+
+concurrency:
+  group: ${{github.workflow}}-${{github.ref}}
+  # Cancel PR/off-main-branch runs so only the latest one has to complete.
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+env:
+  XES_APPXMANIFESTVERSION: 0.0.1.0
+  XES_PACKAGEVERSIONNUMBER: 0.0.0.1-ci
+  WT_BRANDING: Dev # Release, Preview, Canary, Dev
+  BUILD_CONFIGURATION: Release
+
+jobs:
+  pack-conpty:
+    name: Package ConPTY
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: nuget/setup-nuget@fd55a6f3b34392fa83fde1454582407d8c714123 # v4.0
+
+      - run: |-
+          New-Item -Type Directory package
+          nuget pack src/winconpty/package/winconpty.nuspec -OutputDirectory package -Version ${{env.XES_PACKAGEVERSIONNUMBER}}
+          $i = Get-Item package/*.nupkg
+          "PACKAGE_NAME=$($i.Name)" >> "$Env:GITHUB_ENV"
+          "PACKAGE_PATH=$($i.FullName)" >> "$Env:GITHUB_ENV"
+        name: NuGet Pack
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ env.PACKAGE_NAME }}
+          path: ${{ env.PACKAGE_PATH }}
+          archive: false
